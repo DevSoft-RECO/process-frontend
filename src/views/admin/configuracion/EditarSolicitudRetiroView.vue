@@ -111,31 +111,31 @@
             <!-- Datos Base -->
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Número Documento</label>
-              <input v-model="editForm.numero_documento" type="text" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required />
+              <input v-model="editForm.numero_documento" type="text" maxlength="50" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Documento</label>
-              <input v-model="editForm.fecha_documento" type="date" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" />
+              <input v-model="editForm.fecha_documento" type="date" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombre / Título</label>
-              <input v-model="editForm.titulo_nombre" type="text" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required />
+              <input v-model="editForm.titulo_nombre" type="text" maxlength="255" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required />
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- IDs Relacionados -->
+            <!-- Datos Cliente / Producto -->
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ID Expediente (Sistema)</label>
-              <input v-model="editForm.id_expediente" type="number" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" />
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Código Cliente</label>
+              <input v-model="editForm.codigo_cliente" type="text" maxlength="50" placeholder="Opcional" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
             </div>
             <div>
-              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ID Expediente Histórico</label>
-              <input v-model="editForm.id_expediente_historico" type="number" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" />
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Número Producto</label>
+              <input v-model="editForm.numero_producto" type="text" maxlength="50" placeholder="Opcional" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipo Retiro</label>
-              <select v-model="editForm.tipo_retiro" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required>
+              <select v-model="editForm.tipo_retiro" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
                 <option value="Temporal">Temporal</option>
                 <option value="Definitivo">Definitivo</option>
               </select>
@@ -143,23 +143,39 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- IDs Relacionados -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ID Expediente (Sistema)</label>
+              <input v-model="editForm.id_expediente" type="number" min="1" step="1" placeholder="Opcional" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ID Expediente Histórico</label>
+              <input v-model="editForm.id_expediente_historico" type="number" min="1" step="1" placeholder="Opcional" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ID Documento (Físico)</label>
+              <input v-model="editForm.id_documento" type="number" min="1" step="1" placeholder="Opcional" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <!-- Agencias -->
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Agencia Solicitante</label>
-              <select v-model="editForm.id_agencia" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required>
+              <select v-model="editForm.id_agencia" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
                 <option v-for="a in agencias" :key="a.id" :value="a.id">{{ a.nombre }}</option>
               </select>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Agencia Entrega</label>
-              <select v-model="editForm.id_agencia_entrega" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white">
+              <select v-model="editForm.id_agencia_entrega" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                 <option :value="null">Ninguna</option>
                 <option v-for="a in agencias" :key="a.id" :value="a.id">{{ a.nombre }}</option>
               </select>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estado Actual</label>
-              <select v-model="editForm.estado_actual" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required>
+              <select v-model="editForm.estado_actual" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
                 <option :value="1">1 - Solicitado</option>
                 <option :value="2">2 - Despacho Temporal</option>
                 <option :value="3">3 - Despacho Definitivo</option>
@@ -175,42 +191,89 @@
             <!-- Usuarios -->
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Usuario Solicitante</label>
-              <select v-model="editForm.id_usuario_solicitante" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required>
+              <select v-model="editForm.id_usuario_solicitante" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
                 <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }} ({{ u.username }})</option>
               </select>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Usuario Despacho</label>
-              <select v-model="editForm.id_usuario_despacho" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white">
+              <select v-model="editForm.id_usuario_despacho" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                 <option :value="null">Ninguno</option>
                 <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }} ({{ u.username }})</option>
               </select>
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Usuario Entrega</label>
-              <select v-model="editForm.id_usuario_entrega" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white">
+              <select v-model="editForm.id_usuario_entrega" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                 <option :value="null">Ninguno</option>
                 <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }} ({{ u.username }})</option>
               </select>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Fechas Flujo -->
-             <div>
+            <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Solicitud</label>
-              <input v-model="editForm.fecha_solicitud" type="datetime-local" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required />
+              <input v-model="editForm.fecha_solicitud" type="datetime-local" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required />
             </div>
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Envío/Despacho</label>
-              <input v-model="editForm.fecha_envio" type="datetime-local" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" />
+              <input v-model="editForm.fecha_envio" type="datetime-local" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
             </div>
           </div>
 
-          <!-- Justificación -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Justificación del Retiro</label>
-            <textarea v-model="editForm.justificacion" rows="3" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:text-white" required></textarea>
+          <!-- Justificación y Observación de Despacho -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Justificación del Retiro</label>
+              <textarea v-model="editForm.justificacion" rows="3" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required></textarea>
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Observación de Despacho</label>
+                <span class="text-xs text-gray-400">{{ (editForm.observacion_despacho || '').length }}/300</span>
+              </div>
+              <textarea v-model="editForm.observacion_despacho" rows="3" maxlength="300" placeholder="Opcional (máx. 300 caracteres)" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+            </div>
+          </div>
+
+          <!-- Retorno al Archivo -->
+          <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 space-y-4">
+            <h4 class="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase">Datos de Retorno al Archivo</h4>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Usuario Retorno</label>
+                <select v-model="editForm.id_usuario_retorno" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                  <option :value="null">Ninguno</option>
+                  <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }} ({{ u.username }})</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Retorno</label>
+                <input v-model="editForm.fecha_retorno" type="datetime-local" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Usuario Confirmación Retorno</label>
+                <select v-model="editForm.id_usuario_confirmacion_retorno" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                  <option :value="null">Ninguno</option>
+                  <option v-for="u in usuarios" :key="u.id" :value="u.id">{{ u.name }} ({{ u.username }})</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fecha Confirmación Retorno</label>
+                <input v-model="editForm.fecha_confirmacion_retorno" type="datetime-local" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Observación de Retorno</label>
+              <textarea v-model="editForm.observacion_retorno" rows="2" placeholder="Opcional" class="w-full rounded-md border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+            </div>
           </div>
 
           <!-- Evidencia -->
@@ -224,7 +287,10 @@
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
               <div v-if="selectedSolicitud.evidencia_entrega_path">
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Archivo actual:</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Archivo actual:</p>
+                <p class="text-xs font-mono text-gray-600 dark:text-gray-300 mb-2 truncate" :title="selectedSolicitud.evidencia_entrega_path">
+                  {{ selectedSolicitud.evidencia_entrega_path }}
+                </p>
                 <button 
                   type="button"
                   @click="verEvidencia(selectedSolicitud.id)"
@@ -242,8 +308,9 @@
               </div>
 
               <div>
-                <label class="block text-xs text-gray-500 dark:text-gray-400 mb-2">Reemplazar / Subir nueva evidencia:</label>
+                <label class="block text-xs text-gray-500 dark:text-gray-400 mb-2">Reemplazar / Subir nueva evidencia (PDF, JPG, PNG - máx. 5MB):</label>
                 <input 
+                  ref="evidenciaInputRef"
                   type="file" 
                   @change="handleFileChange"
                   accept=".pdf,.jpg,.jpeg,.png"
@@ -282,6 +349,37 @@ import api from '@/api/axios'
 import Swal from 'sweetalert2'
 import Encabezado from '@/components/common/encabezado.vue'
 
+interface SolicitudRetiroEditForm {
+  id_expediente: number | string | null
+  id_expediente_historico: number | string | null
+  id_documento: number | string | null
+  numero_documento: string
+  fecha_documento: string
+  titulo_nombre: string
+  codigo_cliente: string
+  numero_producto: string
+  id_agencia: number | ''
+  id_usuario_solicitante: number | ''
+  tipo_retiro: 'Temporal' | 'Definitivo'
+  justificacion: string
+  fecha_solicitud: string
+  id_usuario_despacho: number | null
+  fecha_envio: string
+  observacion_despacho: string
+  id_usuario_entrega: number | null
+  id_agencia_entrega: number | null
+  estado_actual: number
+  fecha_retorno: string
+  id_usuario_retorno: number | null
+  observacion_retorno: string
+  fecha_confirmacion_retorno: string
+  id_usuario_confirmacion_retorno: number | null
+}
+
+const APP_TIMEZONE = 'America/Guatemala'
+const MAX_EVIDENCIA_BYTES = 5 * 1024 * 1024
+const ALLOWED_EVIDENCIA_EXTS = ['pdf', 'jpg', 'jpeg', 'png']
+
 const searchQuery = reactive({
   numero_documento: '',
   fecha_documento: ''
@@ -292,28 +390,39 @@ const searched = ref(false)
 const selectedSolicitud = ref<any>(null)
 const saving = ref(false)
 const newEvidencia = ref<File | null>(null)
+const evidenciaInputRef = ref<HTMLInputElement | null>(null)
 
 const agencias = ref<any[]>([])
 const usuarios = ref<any[]>([])
 
-const editForm = reactive({
-  id_expediente: null as number | null,
-  id_expediente_historico: null as number | null,
+const createEmptyEditForm = (): SolicitudRetiroEditForm => ({
+  id_expediente: null,
+  id_expediente_historico: null,
+  id_documento: null,
   numero_documento: '',
   fecha_documento: '',
-  id_documento: null as number | null,
   titulo_nombre: '',
+  codigo_cliente: '',
+  numero_producto: '',
   id_agencia: '',
   id_usuario_solicitante: '',
   tipo_retiro: 'Temporal',
   justificacion: '',
   fecha_solicitud: '',
-  id_usuario_despacho: null as number | null,
+  id_usuario_despacho: null,
   fecha_envio: '',
-  id_usuario_entrega: null as number | null,
-  id_agencia_entrega: null as number | null,
-  estado_actual: 1
+  observacion_despacho: '',
+  id_usuario_entrega: null,
+  id_agencia_entrega: null,
+  estado_actual: 1,
+  fecha_retorno: '',
+  id_usuario_retorno: null,
+  observacion_retorno: '',
+  fecha_confirmacion_retorno: '',
+  id_usuario_confirmacion_retorno: null
 })
+
+const editForm = reactive<SolicitudRetiroEditForm>(createEmptyEditForm())
 
 const fetchCatalogs = async () => {
   try {
@@ -330,12 +439,16 @@ const searchSolicitudes = async () => {
   searched.value = true
   selectedSolicitud.value = null
   try {
-    const params: any = { numero_documento: searchQuery.numero_documento }
-    if (searchQuery.fecha_documento) params.fecha_documento = searchQuery.fecha_documento
+    const params: Record<string, string> = {
+      numero_documento: searchQuery.numero_documento.trim()
+    }
+    if (searchQuery.fecha_documento) {
+      params.fecha_documento = searchQuery.fecha_documento
+    }
 
     const response = await api.get('/solicitud-retiro-edicion/search', { params })
     results.value = response.data
-    
+
     if (results.value.length === 1) {
       selectSolicitud(results.value[0])
     }
@@ -347,32 +460,103 @@ const searchSolicitudes = async () => {
   }
 }
 
-const selectSolicitud = (item: any) => {
-  selectedSolicitud.value = item
-  editForm.id_expediente = item.id_expediente
-  editForm.id_expediente_historico = item.id_expediente_historico
-  editForm.numero_documento = item.numero_documento
-  editForm.fecha_documento = item.fecha_documento ? item.fecha_documento.substring(0, 10) : ''
-  editForm.id_documento = item.id_documento
-  editForm.titulo_nombre = item.titulo_nombre
-  editForm.id_agencia = item.id_agencia
-  editForm.id_usuario_solicitante = item.id_usuario_solicitante
-  editForm.tipo_retiro = item.tipo_retiro
-  editForm.justificacion = item.justificacion
-  editForm.fecha_solicitud = formatDateTime(item.fecha_solicitud)
-  editForm.id_usuario_despacho = item.id_usuario_despacho
-  editForm.fecha_envio = formatDateTime(item.fecha_envio)
-  editForm.id_usuario_entrega = item.id_usuario_entrega
-  editForm.id_agencia_entrega = item.id_agencia_entrega
-  editForm.estado_actual = item.estado_actual
-  newEvidencia.value = null
+const getGuatemalaDateParts = (val: string) => {
+  const date = new Date(val)
+  if (isNaN(date.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: APP_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(date)
+  const get = (type: string) => parts.find(p => p.type === type)?.value || '00'
+  const hour = get('hour') === '24' ? '00' : get('hour')
+  return {
+    year: get('year'),
+    month: get('month'),
+    day: get('day'),
+    hour,
+    minute: get('minute')
+  }
 }
 
-const handleFileChange = (event: any) => {
-  const file = event.target.files[0]
-  if (file) {
-    newEvidencia.value = file
+const formatDateInput = (val: string | null | undefined): string => {
+  if (!val) return ''
+  if (/Z$|[+-]\d{2}:\d{2}$/.test(val)) {
+    const p = getGuatemalaDateParts(val)
+    if (p) return `${p.year}-${p.month}-${p.day}`
   }
+  return val.substring(0, 10)
+}
+
+const formatDateTime = (val: string | null | undefined): string => {
+  if (!val) return ''
+  if (/Z$|[+-]\d{2}:\d{2}$/.test(val)) {
+    const p = getGuatemalaDateParts(val)
+    if (p) return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+  }
+  return val.replace(' ', 'T').substring(0, 16)
+}
+
+const selectSolicitud = (item: any) => {
+  selectedSolicitud.value = item
+  editForm.id_expediente = item.id_expediente ?? null
+  editForm.id_expediente_historico = item.id_expediente_historico ?? null
+  editForm.id_documento = item.id_documento ?? null
+  editForm.numero_documento = item.numero_documento ?? ''
+  editForm.fecha_documento = formatDateInput(item.fecha_documento)
+  editForm.titulo_nombre = item.titulo_nombre ?? ''
+  editForm.codigo_cliente = item.codigo_cliente ?? ''
+  editForm.numero_producto = item.numero_producto ?? ''
+  editForm.id_agencia = item.id_agencia ?? ''
+  editForm.id_usuario_solicitante = item.id_usuario_solicitante ?? ''
+  editForm.tipo_retiro = item.tipo_retiro === 'Definitivo' ? 'Definitivo' : 'Temporal'
+  editForm.justificacion = item.justificacion ?? ''
+  editForm.fecha_solicitud = formatDateTime(item.fecha_solicitud)
+  editForm.id_usuario_despacho = item.id_usuario_despacho ?? null
+  editForm.fecha_envio = formatDateTime(item.fecha_envio)
+  editForm.observacion_despacho = item.observacion_despacho ?? ''
+  editForm.id_usuario_entrega = item.id_usuario_entrega ?? null
+  editForm.id_agencia_entrega = item.id_agencia_entrega ?? null
+  editForm.estado_actual = Number(item.estado_actual ?? 1)
+  editForm.fecha_retorno = formatDateTime(item.fecha_retorno)
+  editForm.id_usuario_retorno = item.id_usuario_retorno ?? null
+  editForm.observacion_retorno = item.observacion_retorno ?? ''
+  editForm.fecha_confirmacion_retorno = formatDateTime(item.fecha_confirmacion_retorno)
+  editForm.id_usuario_confirmacion_retorno = item.id_usuario_confirmacion_retorno ?? null
+  newEvidencia.value = null
+  if (evidenciaInputRef.value) {
+    evidenciaInputRef.value.value = ''
+  }
+}
+
+const handleFileChange = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) {
+    newEvidencia.value = null
+    return
+  }
+
+  const ext = file.name.split('.').pop()?.toLowerCase() || ''
+  if (!ALLOWED_EVIDENCIA_EXTS.includes(ext)) {
+    Swal.fire('Archivo no válido', 'Solo se permiten archivos PDF, JPG, JPEG o PNG.', 'warning')
+    input.value = ''
+    newEvidencia.value = null
+    return
+  }
+
+  if (file.size > MAX_EVIDENCIA_BYTES) {
+    Swal.fire('Archivo muy grande', 'El archivo de evidencia no debe superar los 5 MB.', 'warning')
+    input.value = ''
+    newEvidencia.value = null
+    return
+  }
+
+  newEvidencia.value = file
 }
 
 const verEvidencia = async (id: number) => {
@@ -387,25 +571,38 @@ const verEvidencia = async (id: number) => {
   }
 }
 
-const formatDateTime = (val: string | null) => {
-  if (!val) return ''
-  return val.replace(' ', 'T').substring(0, 16)
+const isPositiveIntOrEmpty = (val: number | string | null): boolean => {
+  if (val === null || val === undefined || val === '') return true
+  const num = Number(val)
+  return Number.isInteger(num) && num >= 1
 }
 
 const updateSolicitud = async () => {
+  if (!selectedSolicitud.value) return
+
+  if (
+    !isPositiveIntOrEmpty(editForm.id_expediente) ||
+    !isPositiveIntOrEmpty(editForm.id_expediente_historico) ||
+    !isPositiveIntOrEmpty(editForm.id_documento)
+  ) {
+    Swal.fire('Datos inválidos', 'Los campos de ID relacionados deben ser números enteros positivos.', 'warning')
+    return
+  }
+
+  if ((editForm.observacion_despacho || '').length > 300) {
+    Swal.fire('Datos inválidos', 'La observación de despacho no puede exceder los 300 caracteres.', 'warning')
+    return
+  }
+
   saving.value = true
   try {
     const formData = new FormData()
-    
-    // Convert current editForm fields to FormData
-    Object.keys(editForm).forEach(key => {
-      const value = (editForm as any)[key]
-      if (value !== null && value !== undefined) {
-        formData.append(key, value)
-      }
-    })
 
-    // Add new evidence if selected
+    // Enviar todos los campos explícitamente (null/undefined como '' para que Laravel limpie campos anulables a NULL)
+    for (const [key, value] of Object.entries(editForm)) {
+      formData.append(key, value === null || value === undefined ? '' : String(value))
+    }
+
     if (newEvidencia.value) {
       formData.append('evidencia', newEvidencia.value)
     }
@@ -423,8 +620,14 @@ const updateSolicitud = async () => {
     resetSearch()
   } catch (error: any) {
     console.error(error)
-    const msg = error.response?.data?.message || 'Error al actualizar la solicitud'
-    Swal.fire('Error', msg, 'error')
+    const validationErrors = error.response?.data?.errors
+    if (validationErrors && typeof validationErrors === 'object') {
+      const details = Object.values(validationErrors).flat().join('\n')
+      Swal.fire('Error de validación', details || error.response?.data?.message, 'error')
+    } else {
+      const msg = error.response?.data?.message || 'Error al actualizar la solicitud'
+      Swal.fire('Error', msg, 'error')
+    }
   } finally {
     saving.value = false
   }
@@ -436,6 +639,11 @@ const resetSearch = () => {
   searched.value = false
   searchQuery.numero_documento = ''
   searchQuery.fecha_documento = ''
+  newEvidencia.value = null
+  if (evidenciaInputRef.value) {
+    evidenciaInputRef.value.value = ''
+  }
+  Object.assign(editForm, createEmptyEditForm())
 }
 
 const getStatusLabel = (status: number) => {
@@ -466,9 +674,8 @@ const getStatusClass = (status: number) => {
 
 const formatDate = (dateStr: string | null) => {
   if (!dateStr) return 'N/A'
-  const datePart = (dateStr as string).split('T')[0] as string
-  const finalDatePart = datePart.split(' ')[0] as string
-  const parts = finalDatePart.split('-')
+  const normalized = formatDateInput(dateStr)
+  const parts = normalized.split('-')
   if (parts.length !== 3) return dateStr
   const y = parseInt(parts[0] as string)
   const m = parseInt(parts[1] as string)
