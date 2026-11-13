@@ -60,14 +60,15 @@
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Datos Registrales</th>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Observaciones</th>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Resultado</th>
+              <th v-if="isSuperAdmin" scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
             <tr v-if="loading" class="animate-pulse">
-                <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">Cargando histórico...</td>
+                <td :colspan="isSuperAdmin ? 9 : 8" class="px-6 py-4 text-center text-sm text-gray-500">Cargando histórico...</td>
             </tr>
             <tr v-else-if="history.length === 0">
-                <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500">No hay documentos en el histórico.</td>
+                <td :colspan="isSuperAdmin ? 9 : 8" class="px-6 py-4 text-center text-sm text-gray-500">No hay documentos en el histórico.</td>
             </tr>
             <tr v-for="item in history" :key="item.id" class="hover:bg-gray-50">
               <!-- ID Confirmación -->
@@ -147,6 +148,17 @@
                     </span>
                 </div>
               </td>
+
+              <!-- Col 8: Acciones (Solo Super Admin) -->
+              <td v-if="isSuperAdmin" class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium align-top">
+                <button
+                  @click="deleteRecord(item.id)"
+                  class="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 px-3 py-1 rounded-md transition-colors"
+                  title="Eliminar registro"
+                >
+                  <i class="fas fa-trash mr-1"></i> Eliminar
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -198,6 +210,10 @@ import { ref, computed, onMounted } from 'vue';
 import api from '@/api/axios';
 import Swal from 'sweetalert2';
 import { formatDate, formatDateTime } from '@/utils/formatters';
+import { useAuthStore } from '@/stores/auth';
+
+const authStore = useAuthStore();
+const isSuperAdmin = computed(() => authStore.hasRole('Super Admin'));
 
 const history = ref([]);
 const loading = ref(false);
@@ -320,6 +336,30 @@ const showDocumentData = (documento) => {
       closeButton: 'focus:outline-none'
     }
   });
+};
+
+const deleteRecord = async (id) => {
+  const result = await Swal.fire({
+    title: '¿Eliminar registro?',
+    text: 'Esta acción no se puede deshacer. El registro será eliminado permanentemente.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: 'Sí, eliminar',
+    cancelButtonText: 'Cancelar',
+  });
+
+  if (!result.isConfirmed) return;
+
+  try {
+    await api.delete(`/confirmacion-documentos/${id}`);
+    Swal.fire('Eliminado', 'El registro fue eliminado correctamente.', 'success');
+    loadHistory(pagination.value.current_page);
+  } catch (error) {
+    console.error(error);
+    Swal.fire('Error', 'No se pudo eliminar el registro.', 'error');
+  }
 };
 
 onMounted(() => loadHistory());
