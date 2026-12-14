@@ -35,8 +35,17 @@ onMounted(async () => {
     // 1. Limpieza de URL (Visual)
     window.history.replaceState({}, document.title, window.location.pathname);
 
-    // 2. Procesar el intercambio de código en el store (Centralizado)
+    // 2. Procesar el intercambio de código en el store (Centralizado vía /api/sso/exchange)
     await authStore.handlePKCECallback(code);
+
+    if (authStore.isForbidden) {
+      status.value = 'Acceso restringido'
+      subStatus.value = 'Tu usuario no cuenta con permisos para acceder a SADEC.'
+      setTimeout(() => {
+        router.replace({ name: 'unauthorized' })
+      }, 900)
+      return
+    }
 
     // 3. Redirección Dinámica: Volver a donde el usuario intentaba entrar
     const savedRedirect = sessionStorage.getItem(AUTH_KEYS.AUTH_REDIRECT);

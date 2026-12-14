@@ -464,25 +464,21 @@ router.beforeEach(async (to, _from) => {
         return true
     }
 
-    const isAuthenticated = !!authStore.token
+    const requiresAuth = to.matched.some(record => record.meta.requiresAuth) || to.path === '/'
 
-    // Caso 1: Ruta protegida sin token
-    if (to.matched.some(record => record.meta.requiresAuth) || to.path === '/') {
-        if (!isAuthenticated) {
+    if (requiresAuth) {
+        // Validar sesión real contra /api/me (cookie HttpOnly) si aún no está lista
+        if (!authStore.isReady) {
+            await authStore.fetchUser()
+        }
+
+        if (authStore.isForbidden) {
+            return { name: 'unauthorized' }
+        }
+
+        if (!authStore.user) {
             authStore.login(to.fullPath)
             return false
-        }
-    }
-
-    // Caso 2: Usuario autenticado
-    if (isAuthenticated) {
-        if (!authStore.isReady) {
-            try {
-                await authStore.fetchUser()
-            } catch {
-                authStore.login(to.fullPath);
-                return false
-            }
         }
 
         // Helper de permisos combinados (A || B)
@@ -494,28 +490,25 @@ router.beforeEach(async (to, _from) => {
             return authStore.hasPermission(permStr)
         }
 
-        const isSuperAdmin = authStore.hasRole('Super Admin');
-        // const motherAppUrl = import.meta.env.VITE_MOTHER_APP_URL || '';
+        const isSuperAdmin = authStore.hasRole('Super Admin')
 
         // 1) Verificamos cadena de permisos anidados (ej. /admin exige 'app_sadec', /ruta_hija exige otro)
         if (!isSuperAdmin) {
             for (const record of to.matched) {
                 if (record.meta.permission) {
-                    const requiredPerm = record.meta.permission as string;
-                    const hasPerm = hasRequiredPermission(requiredPerm);
+                    const requiredPerm = record.meta.permission as string
+                    const hasPerm = hasRequiredPermission(requiredPerm)
                     if (!hasPerm) {
-                        //  window.location.href = `${motherAppUrl}/apps`;
-                        return false;
+                        return { name: 'unauthorized' }
                     }
                 }
 
                 // 2) Verificamos cadena de roles
                 if (record.meta.role) {
-                    const requiredRole = record.meta.role as string;
-                    const hasR = authStore.hasRole(requiredRole);
+                    const requiredRole = record.meta.role as string
+                    const hasR = authStore.hasRole(requiredRole)
                     if (!hasR) {
-                        // window.location.href = `${motherAppUrl}/apps`;
-                        return false;
+                        return { name: 'unauthorized' }
                     }
                 }
             }

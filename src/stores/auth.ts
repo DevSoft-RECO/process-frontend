@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import AuthService from '../services/AuthService'
+import api from '../api/axios'
 import { getAvatarUrl } from '../utils/imageUtils'
 import { AUTH_KEYS } from '../utils/auth-keys'
 import Echo from 'laravel-echo'
@@ -15,29 +16,11 @@ export interface User {
 }
 
 export const useAuthStore = defineStore('auth', () => {
-
-    // --- MIGRACIÓN Y LIMPIEZA DE CACHÉ (Anti-Old-Data) ---
-    const STORAGE_VERSION = 'v5_prefixed'; 
-    const isCallbackPage = window.location.pathname.includes('/callback');
-    const hasPKCEVerifier = !!localStorage.getItem(AUTH_KEYS.PKCE_VERIFIER);
-    const hasNewToken = !!sessionStorage.getItem(AUTH_KEYS.ACCESS_TOKEN);
-
-    const savedVersion = localStorage.getItem(AUTH_KEYS.STORAGE_VERSION);
-
-    if (savedVersion !== STORAGE_VERSION) {
-        if (!isCallbackPage && !hasPKCEVerifier && !hasNewToken) {
-            AuthService.logoutLocal();
-            localStorage.setItem(AUTH_KEYS.STORAGE_VERSION, STORAGE_VERSION);
-        } else {
-            localStorage.setItem(AUTH_KEYS.STORAGE_VERSION, STORAGE_VERSION);
-        }
-    }
-
     // --- STATE ---
     const user = ref<User | null>(JSON.parse(sessionStorage.getItem(AUTH_KEYS.USER_DATA) || 'null'))
-    const token = ref<string | null>(sessionStorage.getItem(AUTH_KEYS.ACCESS_TOKEN) || null)
     const processingSSO = ref<boolean>(false)
     const isReady = ref<boolean>(false)
+    const isForbidden = ref<boolean>(false)
 
     // --- VARIABLES REACTIVAS DE SOCKETS Y CONTROL DE INACTIVIDAD ---
     const echoInstance = ref<any>(null)
@@ -45,7 +28,7 @@ export const useAuthStore = defineStore('auth', () => {
     const inactivitySessionId = ref<string | null>(null)
     const inactivityCountdown = ref<number>(300)
     const isHeartbeatLoading = ref<boolean>(false)
-    let countdownTimerId: any = null
+    let countdownTimerId: ReturnType<typeof setInterval> | null = null
 
     // --- GETTERS ---
     const userAvatar = computed(() => {
@@ -55,110 +38,86 @@ export const useAuthStore = defineStore('auth', () => {
     // --- ACTIONS ---
 
     async function login(redirectTo: string | null = null): Promise<void> {
-        if (processingSSO.value) return;
-        processingSSO.value = true;
-        
+        if (processingSSO.value) return
+        processingSSO.value = true
+
         if (redirectTo) {
-            sessionStorage.setItem(AUTH_KEYS.AUTH_REDIRECT, String(redirectTo));
+            sessionStorage.setItem(AUTH_KEYS.AUTH_REDIRECT, String(redirectTo))
         }
-        
-        await AuthService.login();
+
+        await AuthService.login()
     }
 
     async function handlePKCECallback(code: string): Promise<void> {
-        // --- TOLERANCIA TOTAL A NOMBRES (Anti-Cache) ---
-        // Intentamos todas las combinaciones posibles por si el navegador usó un script viejo para salir
-        const localPrefixed = localStorage.getItem(AUTH_KEYS.PKCE_VERIFIER);
-        const sessionPrefixed = sessionStorage.getItem(AUTH_KEYS.PKCE_VERIFIER);
-        const sessionLegacy = sessionStorage.getItem('pkce_verifier'); // Clave sin prefijo (lo que detectó el log)
-        const localLegacy = localStorage.getItem('pkce_verifier');
+        const verifier = sessionStorage.getItem(AUTH_KEYS.PKCE_VERIFIER)
 
-        const finalVerifier = localPrefixed || sessionPrefixed || sessionLegacy || localLegacy;
-
-        if (!finalVerifier) {
-            throw new Error('No se encontró el verifier PKCE en ningún almacenamiento (Tolerancia Fallida)');
+        if (!verifier) {
+            throw new Error('No se encontró el verifier PKCE en sessionStorage.')
         }
 
+        await api.post(
+            '/sso/exchange',
+            {
+                code,
+                code_verifier: verifier
+            },
+            { _skipAuthRedirect: true }
+        )
 
-        const client_id = import.meta.env.VITE_CLIENT_ID;
-        const redirect_uri = import.meta.env.VITE_REDIRECT_URI;
-        const MOTHER_API_URL = import.meta.env.VITE_MOTHER_API_URL || 'http://localhost:8000';
+        sessionStorage.removeItem(AUTH_KEYS.PKCE_VERIFIER)
+        sessionStorage.removeItem(AUTH_KEYS.SSO_LOCK)
+        processingSSO.value = false
 
-        const { default: axios } = await import('axios');
-        
-        const response = await axios.post(`${MOTHER_API_URL}/oauth/token`, {
-            grant_type: 'authorization_code',
-            client_id: client_id,
-            redirect_uri: redirect_uri,
-            code_verifier: finalVerifier,
-            code: code
-        });
+        await fetchUser(true)
 
-        const accessToken = response.data.access_token;
-        
-        token.value = accessToken;
-        sessionStorage.setItem(AUTH_KEYS.ACCESS_TOKEN, accessToken);
-        
-        // Limpiar verifier de todos los posibles lugares
-        sessionStorage.removeItem(AUTH_KEYS.PKCE_VERIFIER);
-        localStorage.removeItem(AUTH_KEYS.PKCE_VERIFIER);
-        processingSSO.value = false;
-
-        await fetchUser(true); // Forzar descarga de perfil limpio tras login
-
-        // CRÍTICO: Inicializar WebSockets de inmediato tras obtener el token
-        initSessionSocket()
-    }
-
-    async function handleDirectToken(incomingToken: string, userData: any = null): Promise<void> {
-        processingSSO.value = true
-        try {
-            const data = AuthService.processDirectToken(incomingToken, userData)
-            token.value = data.access_token
-
-            if (data.user) {
-                user.value = data.user
-            } else {
-                await fetchUser()
-            }
-
-        } catch (error) {
-            console.error('Error procesando token SSO:', error)
-            throw error
-        } finally {
-            processingSSO.value = false
+        if (!isForbidden.value && user.value) {
+            initSessionSocket()
         }
     }
 
-    function logout(): void {
+    async function returnToPortal(): Promise<void> {
         disconnectSessionSocket()
         user.value = null
-        token.value = null
         isReady.value = false
-        AuthService.logout()
+        isForbidden.value = false
+        await AuthService.logoutDaughterOnly()
+        const motherAppUrl = import.meta.env.VITE_MOTHER_APP_URL || 'http://localhost:5173'
+        window.location.href = motherAppUrl
+    }
+
+    async function logout(): Promise<void> {
+        disconnectSessionSocket()
+        user.value = null
+        isReady.value = false
+        isForbidden.value = false
+        await AuthService.logout()
     }
 
     async function fetchUser(force = false): Promise<void> {
-        if (!token.value) {
-            isReady.value = true
-            return
-        }
-
-        // SI FORCE ES TRUE, IGNORAMOS EL CACHÉ Y OBLIGAMOS A CONSULTAR AL BACKEND
-        if (!force && user.value) {
-            isReady.value = true
+        if (!force && isReady.value && user.value) {
             return
         }
 
         try {
-            const { default: api } = await import('../api/axios')
-            const response = await api.get('/me')
+            const response = await api.get('/me', { _skipAuthRedirect: true })
             const userData = response.data
 
             user.value = userData
+            isForbidden.value = false
             sessionStorage.setItem(AUTH_KEYS.USER_DATA, JSON.stringify(userData))
-        } catch (error) {
-            console.warn('Sesión expirada o inválida, o error al conectar con Api', error)
+            sessionStorage.removeItem(AUTH_KEYS.SSO_LOCK)
+            initSessionSocket()
+        } catch (error: any) {
+            const status = error?.response?.status
+            user.value = null
+            sessionStorage.removeItem(AUTH_KEYS.USER_DATA)
+
+            if (status === 403) {
+                isForbidden.value = true
+            } else {
+                isForbidden.value = false
+                console.warn('Sesión no válida o expirada al consultar /api/me', error)
+            }
         } finally {
             isReady.value = true
         }
@@ -186,32 +145,42 @@ export const useAuthStore = defineStore('auth', () => {
         await fetchUser()
     }
 
-    // --- MÉTODOS DE SOCKETS Y CIERRE ---
+    // --- MÉTODOS DE SOCKETS Y CIERRE (Proxy S2S vía Backend Hija) ---
     function initSessionSocket(): void {
-        if (!token.value || !user.value) return
-        if (echoInstance.value) return // Evitar conexiones duplicadas
+        if (!user.value) return
+        if (echoInstance.value) return
 
-        (window as any).Pusher = Pusher
+        ;(window as any).Pusher = Pusher
+
+        const reverbScheme = import.meta.env.VITE_REVERB_SCHEME || 'http'
+        const reverbPort = Number(import.meta.env.VITE_REVERB_PORT) || 8082
 
         echoInstance.value = new Echo({
             broadcaster: 'reverb',
             key: import.meta.env.VITE_REVERB_APP_KEY,
             wsHost: import.meta.env.VITE_REVERB_HOST || 'localhost',
-            wsPort: Number(import.meta.env.VITE_REVERB_PORT) || 8082,
-            wssPort: Number(import.meta.env.VITE_REVERB_PORT) || 8082,
-            forceTLS: false,
+            wsPort: reverbPort,
+            wssPort: reverbPort,
+            forceTLS: reverbScheme === 'https',
             enabledTransports: ['ws', 'wss'],
-            authEndpoint: `${import.meta.env.VITE_MOTHER_API_URL}/api/broadcasting/auth`,
-            auth: {
-                headers: {
-                    Authorization: `Bearer ${token.value}`,
-                    Accept: 'application/json'
+            authorizer: (channel: any) => ({
+                authorize: (socketId: string, callback: (error: boolean, data: any) => void) => {
+                    api.post(
+                        '/broadcasting/auth',
+                        {
+                            socket_id: socketId,
+                            channel_name: channel.name
+                        },
+                        { _skipAuthRedirect: true }
+                    )
+                        .then((response) => callback(false, response.data))
+                        .catch((error) => callback(true, error?.response || error))
                 }
-            }
+            })
         })
 
-        // Escuchar canal privado del usuario centralizado
-        echoInstance.value.private(`user.${user.value.id}`)
+        echoInstance.value
+            .private(`user.${user.value.id}`)
             .listen('.InactivityExpiringSoon', (e: any) => {
                 inactivitySessionId.value = e.sessionId
                 inactivityCountdown.value = Math.round(e.remainingSeconds) || 300
@@ -224,19 +193,19 @@ export const useAuthStore = defineStore('auth', () => {
                     stopLocalCountdown()
                 }
             })
-            .listen('.SessionForceClosed', () => {
+            .listen('.SessionForceClosed', async () => {
                 stopLocalCountdown()
                 disconnectSessionSocket()
-                AuthService.logoutLocal()
+                await AuthService.logoutDaughterOnly()
                 const motherAppUrl = import.meta.env.VITE_MOTHER_APP_URL || 'http://localhost:5173'
                 window.location.href = `${motherAppUrl}/login?session_expired=true`
             })
-            .error((error: any) => {
+            .error(async (error: any) => {
                 console.warn('Error de autorización en canal de sockets:', error)
                 if (error && (error.status === 401 || error.status === 403)) {
                     stopLocalCountdown()
                     disconnectSessionSocket()
-                    AuthService.logoutLocal()
+                    await AuthService.logoutDaughterOnly()
                     const motherAppUrl = import.meta.env.VITE_MOTHER_APP_URL || 'http://localhost:5173'
                     window.location.href = `${motherAppUrl}/login?session_expired=true`
                 }
@@ -255,12 +224,12 @@ export const useAuthStore = defineStore('auth', () => {
 
     function startLocalCountdown(): void {
         if (countdownTimerId) clearInterval(countdownTimerId)
-        countdownTimerId = setInterval(() => {
+        countdownTimerId = setInterval(async () => {
             if (inactivityCountdown.value > 0) {
                 inactivityCountdown.value--
             } else {
-                clearInterval(countdownTimerId)
-                AuthService.logoutLocal()
+                stopLocalCountdown()
+                await AuthService.logoutDaughterOnly()
                 const motherAppUrl = import.meta.env.VITE_MOTHER_APP_URL || 'http://localhost:5173'
                 window.location.href = `${motherAppUrl}/login?session_expired=true`
             }
@@ -278,21 +247,15 @@ export const useAuthStore = defineStore('auth', () => {
         if (!inactivitySessionId.value || isHeartbeatLoading.value) return
         isHeartbeatLoading.value = true
         try {
-            const motherApiUrl = import.meta.env.VITE_MOTHER_API_URL || 'http://localhost:8000'
-            const { default: axios } = await import('axios')
-            await axios.post(`${motherApiUrl}/api/sso/heartbeat`, {
+            await api.post('/sso/heartbeat', {
                 session_id: inactivitySessionId.value
-            }, {
-                headers: {
-                    Authorization: `Bearer ${token.value}`
-                }
             })
 
             showInactivityModal.value = false
             stopLocalCountdown()
         } catch (err) {
-            console.error('Error al enviar ping de heartbeat a la Madre:', err)
-            logout()
+            console.error('Error al enviar ping de heartbeat:', err)
+            await logout()
         } finally {
             isHeartbeatLoading.value = false
         }
@@ -300,13 +263,13 @@ export const useAuthStore = defineStore('auth', () => {
 
     return {
         user,
-        token,
         processingSSO,
         isReady,
+        isForbidden,
         userAvatar,
         login,
         handlePKCECallback,
-        handleDirectToken,
+        returnToPortal,
         logout,
         fetchUser,
         checkAuth,

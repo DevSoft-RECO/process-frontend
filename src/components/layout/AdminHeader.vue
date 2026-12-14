@@ -118,7 +118,6 @@ import { useLayoutStore } from "@/stores/layout"
 import { useAuthStore } from "@/stores/auth"
 import { useReportStore } from "@/stores/report"
 import { getAvatarUrl } from "@/utils/imageUtils"
-import AuthService from "@/services/AuthService"
 
 const layoutStore = useLayoutStore()
 const authStore = useAuthStore()
@@ -140,11 +139,9 @@ const userInitials = computed(() => {
     return (userName.value || "U").substring(0, 2).toUpperCase()
 })
 
-const handleReturnToMother = () => {
+const handleReturnToMother = async () => {
     isDropdownOpen.value = false
-    AuthService.logoutLocal()
-    // Redirigir a la App Madre (Dashboard principal)
-    window.location.href = import.meta.env.VITE_MOTHER_APP_URL || 'http://localhost:5173'
+    await authStore.returnToPortal()
 }
 
 // Asegurar que tenemos datos al cargar

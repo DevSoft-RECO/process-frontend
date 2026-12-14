@@ -37,8 +37,7 @@ export async function preparePKCE(): Promise<string> {
     const challengeBuffer = await sha256(verifier);
     const challenge = base64urlencode(challengeBuffer);
     
-    // Guardar en AMBOS almacenamientos para máxima compatibilidad
-    localStorage.setItem(AUTH_KEYS.PKCE_VERIFIER, verifier);
+    // Guardar solo en sessionStorage (cero localStorage para auth)
     sessionStorage.setItem(AUTH_KEYS.PKCE_VERIFIER, verifier);
     
     return challenge;
