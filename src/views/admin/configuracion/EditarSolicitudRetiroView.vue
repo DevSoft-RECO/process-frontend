@@ -344,6 +344,7 @@
 </template>
 
 <script setup lang="ts">
+import { openSafeUrl } from '@/utils/security'
 import { ref, reactive, onMounted } from 'vue'
 import api from '@/api/axios'
 import Swal from 'sweetalert2'
@@ -563,7 +564,7 @@ const verEvidencia = async (id: number) => {
   try {
     const response = await api.get(`/solicitudes-retiro/${id}/ver-evidencia`)
     if (response.data.success && response.data.url) {
-      window.open(response.data.url, '_blank')
+      openSafeUrl(response.data.url)
     }
   } catch (error) {
     console.error(error)

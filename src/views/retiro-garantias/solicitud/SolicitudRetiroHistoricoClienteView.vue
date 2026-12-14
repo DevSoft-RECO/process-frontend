@@ -137,6 +137,7 @@
 </template>
 
 <script setup>
+import { openSafeUrl } from '@/utils/security';
 import { ref, onMounted } from 'vue';
 import api from '@/api/axios';
 import { useAuthStore } from '@/stores/auth';
@@ -180,7 +181,7 @@ const viewEvidence = async (id) => {
     try {
         const response = await api.get(`/solicitudes-retiro/${id}/ver-evidencia`);
         if (response.data.success && response.data.url) {
-            window.open(response.data.url, '_blank');
+            openSafeUrl(response.data.url);
         } else {
             Swal.fire('Error', 'No se pudo obtener la URL de la evidencia', 'error');
         }

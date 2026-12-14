@@ -297,6 +297,7 @@
 </template>
 
 <script setup lang="ts">
+import { openSafeUrl } from '@/utils/security'
 import { ref, watch, computed } from 'vue'
 import api from '@/api/axios'
 import Swal from 'sweetalert2'
@@ -404,7 +405,7 @@ const verDocumento = async () => {
     try {
         const res = await api.get(`/secretaria-credito/ver-contrato/${props.expediente.id}`)
         if (res.data.success) {
-            window.open(res.data.url, '_blank')
+            openSafeUrl(res.data.url)
         }
     } catch (error) {
         console.error(error)

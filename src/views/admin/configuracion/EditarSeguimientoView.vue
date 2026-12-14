@@ -335,6 +335,7 @@
 </template>
 
 <script setup>
+import { openSafeUrl } from '@/utils/security'
 import { ref } from 'vue'
 import axios from '@/api/axios'
 import Swal from 'sweetalert2'
@@ -366,7 +367,7 @@ const viewCurrentContract = async () => {
         Swal.showLoading()
         const response = await axios.get(`/secretaria-credito/ver-contrato/${expediente.value.id}`)
         if (response.data.success && response.data.url) {
-            window.open(response.data.url, '_blank')
+            openSafeUrl(response.data.url)
             Swal.close()
         }
     } catch (e) {
